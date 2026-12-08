@@ -1,0 +1,65 @@
+name: eth10g
+version: 0.1.0
+spec: '0.3'
+kind: ip
+lang: bsv
+identity:
+  slug: eth10g-xirang-bsv
+  display_name: 10G XGMII Ethernet MAC
+  summary: 64-bit XGMII 10GbE MAC with IEEE 802.3 CRC-32 FCS, PAUSE flow control, and optional PTP timestamps and UDP offload.
+  category: network
+  subcategories:
+  - ethernet
+  - 10gbe
+  ip_family: eth10g
+  integration_profile:
+  - apb4-slave
+  maturity: simulated
+contract:
+  version: 1
+  ctrl:
+    shape: flat
+    aw: 8
+    dw: 32
+  irq:
+  - name: irq
+    kind: level
+params:
+  fifoWords:
+    type: int
+    default: 16
+    range: [8, 32]
+features:
+  ptp:
+    type: bool
+    default: true
+    desc: Enable IEEE 1588 64-bit timestamp snapshot on packet EOP
+  udpOffload:
+    type: bool
+    default: false
+    desc: Enable 16-bit ones-complement UDP/IP checksum accumulator
+test:
+  unused:
+  - tx_data_wr
+  - tx_data_wr_val
+  - tx_cmd_wr
+  - tx_cmd_wr_val
+  extra:
+  - fifoWords: 8
+    ptp: false
+    udpOffload: true
+  - fifoWords: 32
+    ptp: true
+    udpOffload: true
+emit:
+- kind: bsv
+  package: Eth10g
+  module: mkEth10g
+  config_type: Eth10gCfg
+  interface: Eth10gIfc
+  ctrl: regs
+- kind: verilog-flat
+  bus: apb4
+deps:
+  hwcore: ^0.1
+  amba: ^0.1
