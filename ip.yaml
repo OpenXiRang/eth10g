@@ -2,7 +2,9 @@ name: eth10g
 version: 0.1.0
 spec: '0.3'
 kind: ip
-lang: bsv
+lang:
+- bsv
+- bh
 identity:
   slug: eth10g-xirang-bsv
   display_name: 10G XGMII Ethernet MAC

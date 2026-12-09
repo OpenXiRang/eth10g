@@ -1,0 +1,21 @@
+package EthFrame(
+  ethCrcStep,
+  ethCrcFinal,
+  addCsum16
+) where
+
+import qualified Vector
+import Gf2
+
+ethCrcStep :: Bit 32 -> Bit 32 -> Bit 32
+ethCrcStep crc w =
+  let bytes :: Vector.Vector 4 (Bit 8) = unpack w
+  in crcBytes crc32IsoHdlc crc bytes
+
+ethCrcFinal :: Bit 32 -> Bit 32
+ethCrcFinal crc = crcFinal crc32IsoHdlc crc
+
+addCsum16 :: Bit 16 -> Bit 16 -> Bit 16
+addCsum16 a b =
+  let s :: Bit 17 = zeroExtend a + zeroExtend b
+  in s[15:0] + zeroExtend s[16:16]

@@ -4,6 +4,7 @@ import Vector::*;
 import ConfigReg::*;
 import RegIf::*;
 import Eth10gRegs::*;
+import EthFrame::*;
 
 typedef struct {
   Bool ptp;
@@ -14,20 +15,6 @@ interface Eth10gIfc#(numeric type aw, numeric type dw, numeric type fifoWords);
   interface RegIf#(aw, dw) regs;
   (* always_ready *) method Bool irq;
 endinterface
-
-function Bit#(32) crc32Word(Bit#(32) crcIn, Bit#(32) data);
-  Bit#(32) c = crcIn;
-  for (Integer i = 0; i < 32; i = i + 1) begin
-    Bit#(1) fb = c[0] ^ data[i];
-    c = { 1'b0, c[31:1] } ^ (fb == 1'b1 ? 32'hEDB8_8320 : 32'h0);
-  end
-  return c;
-endfunction
-
-function Bit#(16) addCsum16(Bit#(16) a, Bit#(16) b);
-  Bit#(17) s = zeroExtend(a) + zeroExtend(b);
-  return s[15:0] + zeroExtend(s[16]);
-endfunction
 
 module mkEth10g#(Eth10gCfg cfg)(Eth10gIfc#(aw, dw, fifoWords))
     provisos (Mul#(TDiv#(dw, 8), 8, dw), Add#(_a, 8, aw), Add#(_w0, 32, dw));
@@ -85,7 +72,7 @@ module mkEth10g#(Eth10gCfg cfg)(Eth10gIfc#(aw, dw, fifoWords))
       cmdP[0] <= False;
       Bit#(8) c = cmdV[0];
       if (c[0] == 1'b1) begin
-        Bit#(32) txFcs = ~crcAccR;
+        Bit#(32) txFcs = ethCrcFinal(crcAccR);
         Bit#(32) rxFcs = (c[1] == 1'b1) ? (txFcs ^ 32'h1) : txFcs;
         fcsOutR <= txFcs;
         if (rxFcs != txFcs) begin
@@ -115,7 +102,7 @@ module mkEth10g#(Eth10gCfg cfg)(Eth10gIfc#(aw, dw, fifoWords))
         for (Integer i = 0; i < nFifo; i = i + 1)
           if (txCntR == fromInteger(i)) rxMem[i] <= w;
       end
-      crcAccR <= crc32Word(crcAccR, w);
+      crcAccR <= ethCrcStep(crcAccR, w);
       if (cfg.udpOffload)
         csumR <= addCsum16(addCsum16(csumR, w[15:0]), w[31:16]);
       txCntR <= txCntR + 1;
